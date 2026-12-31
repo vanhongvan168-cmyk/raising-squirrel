@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Chuồng Sóc Đất — Animation 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --frame-bg: rgba(244, 251, 255, 0.94);
+      --frame-border: #8ec5eb;
+      --ink: #234660;
+      --muted: #5a829e;
+      --accent: #469fd9;
+      --ok: #289664;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Quicksand', system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 18% 12%, #ffffff 0%, transparent 45%),
+        linear-gradient(180deg, #eaf6ff 0%, #cce8fc 100%);
+      padding: 14px 10px 40px;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Màn hình game rộng hơn chuồng bên trong một chút */
+    .game-screen {
+      width: min(100%, 780px);
+      background: var(--frame-bg);
+      border: 3px solid var(--frame-border);
+      border-radius: 30px;
+      padding: 14px 18px 18px;
+      box-shadow: 0 22px 50px rgba(63, 124, 168, 0.2), inset 0 0 0 2px #ffffff;
+      display: grid;
+      gap: 12px;
+    }
+
+    .top-bar {
+      display: grid;
+      gap: 9px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px solid #c6e3f7;
+      border-radius: 20px;
+      padding: 10px 12px;
+    }
+
+    .name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .name-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .pet-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .chip-btn {
+      border: 1.5px solid #9ccbec;
+      background: #eef8ff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip-btn.on {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .save-status {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ok);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .stat {
+      background: #f5fbff;
+      border: 1px solid #d2eafb;
+      border-radius: 12px;
+      padding: 5px 8px;
+    }
+
+    .stat-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .bar {
+      height: 7px;
+      background: #dceefb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar > i {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #68c1ff, #3b92d4);
+      transition: width 0.25s ease;
+    }
+
+    /* Chuồng nằm gọn bên trong màn hình game (hẹp hơn .game-screen một chút) */
+    .cage-shell {
+      width: min(100%, 690px);
+      margin: 0 auto;
+      border-radius: 26px;
+      padding: 6px;
+      background: linear-gradient(180deg, #bfe3fa 0%, #98cceb 100%);
+      box-shadow: inset 0 0 0 2px #ffffff, 0 12px 26px rgba(63, 124, 168, 0.2);
+    }
+
+    canvas#cageCanvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 690 / 455;
+      display: block;
+      border-radius: 21px;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas#cageCanvas.dragging { cursor: grabbing; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tab-btn {
+      padding: 9px 6px;
+      border-radius: 15px;
+      border: 1.5px solid #9ccbec;
+      background: #fff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .panel {
+      display: none;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid #c6e3f7;
+      border-radius: 20px;
+      padding: 12px;
+    }
+    .panel.active { display: block; }
+
+    .grid-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 8px;
+    }
+
+    .act-btn {
+      padding: 10px;
+      border-radius: 14px;
+      border: 1.5px solid #b5dbf5;
+      background: #f4faff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .act-btn.on {
+      background: #d7efff;
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1.5px var(--accent);
+    }
+
+    textarea.save-box {
+      width: 100%;
+      min-height: 78px;
+      border-radius: 12px;
+      border: 1.5px solid #b5dbf5;
+      padding: 9px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      margin-top: 8px;
+      background: #fafdff;
+      color: var(--ink);
+    }
+
+    .row-btns { display: flex; flex-wrap: wrap; gap: 7px; }
+    .hint { font-size: 12px; color: var(--muted); margin: 7px 0 0; }
+
+    @media (max-width: 560px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .game-screen { padding: 11px 10px 14px; border-radius: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-screen">
+    <header class="top-bar">
+      <div class="name-row">
+        <div class="name-group">
+          <h1 class="pet-title" id="petNameDisplay">Sóc Đất</h1>
+          <button class="chip-btn" type="button" onclick="renamePet()">Đổi tên</button>
+          <button class="chip-btn" type="button" onclick="strokePet()">🫳 Xoa đầu</button>
+          <button class="chip-btn on" id="autoBtn" type="button" onclick="toggleAuto()">🤖 Tự sống: Bật</button>
+        </div>
+        <span class="save-status" id="saveStatus">Đã tự lưu</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-top"><span>No</span><span id="vHunger">82%</span></div><div class="bar"><i id="bHunger" style="width:82%"></i></div></div>
+        <div class="stat"><div class="stat-top"><span>Nước</span><span id="vThirst">82%</span></div><div class="bar"><i id="bThirst" style="width:82%"></i></div></div>
+        <div class="stat"><div class="stat-top"><span>Vui</span><span id="vHappy">88%</span></div><div class="bar"><i id="bHappy" style="width:88%"></i></div></div>
+        <div class="stat"><div class="stat-top"><span>Ngủ</span><span id="vEnergy">85%</span></div><div class="bar"><i id="bEnergy" style="width:85%"></i></div></div>
+      </div>
+    </header>
+
+    <div class="cage-shell">
+      <canvas id="cageCanvas" width="690" height="455"></canvas>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab-btn active" type="button" data-tab="tCare">Ăn & Uống</button>
+      <button class="tab-btn" type="button" data-tab="tGear">Áo & Phụ kiện</button>
+      <button class="tab-btn" type="button" data-tab="tAct">Hành động</button>
+      <button class="tab-btn" type="button" data-tab="tSave">Sao lưu</button>
+    </nav>
+
+    <section class="panel active" id="tCare">
+      <div class="grid-actions">
+        <button class="act-btn" type="button" onclick="feed('nut', 20, 0, 8)">🌰 Hạt dẻ</button>
+        <button class="act-btn" type="button" onclick="feed('berry', 14, 6, 12)">🍓 Dâu tây</button>
+        <button class="act-btn" type="button" onclick="feed('water', 0, 26, 6)">💧 Nước mát</button>
+        <button class="act-btn" type="button" onclick="feed('tea', 5, 22, 14)">🌼 Trà hoa cúc</button>
+      </div>
+      <p class="hint">Kéo trực tiếp sóc để bế (thả ra có nảy nhẹ), chạm để vuốt ve. Sóc tự đổi biểu cảm, đi lại, chạy bánh xe và ngủ.</p>
+    </section>
+
+    <section class="panel" id="tGear">
+      <div class="grid-actions">
+        <button class="act-btn" id="g-hat" type="button" onclick="toggleGear('hat')">🎀 Mũ nơ</button>
+        <button class="act-btn" id="g-glasses" type="button" onclick="toggleGear('glasses')">👓 Kính tròn</button>
+        <button class="act-btn" id="g-scarf" type="button" onclick="toggleGear('scarf')">🧣 Khăn choàng</button>
+        <button class="act-btn" id="g-shirt" type="button" onclick="toggleGear('shirt')">👕 Áo len</button>
+        <button class="act-btn" id="g-shoes" type="button" onclick="toggleGear('shoes')">👟 Giày trắng</button>
+      </div>
+    </section>
+
+    <section class="panel" id="tAct">
+      <div class="grid-actions">
+        <button class="act-btn" type="button" onclick="forceState('wheel')">🎡 Chạy bánh xe</button>
+        <button class="act-btn" type="button" onclick="forceState('walk')">🐾 Đi dạo</button>
+        <button class="act-btn" type="button" onclick="forceState('sleep')">💤 Vào nhà ngủ</button>
+        <button class="act-btn" type="button" onclick="forceState('idle')">👀 Ngó nghiêng</button>
+      </div>
+    </section>
+
+    <section class="panel" id="tSave">
+      <div class="row-btns">
+        <button class="act-btn" type="button" onclick="exportSave()">📋 Tạo mã</button>
+        <button class="act-btn" type="button" onclick="copySave()">📄 Copy</button>
+        <button class="act-btn" type="button" onclick="importSave()">📥 Nhập mã</button>
+        <button class="act-btn" type="button" onclick="downloadSave()">💾 Tải .json</button>
+        <button class="act-btn" type="button" onclick="resetGame()">🔄 Reset</button>
+      </div>
+      <textarea class="save-box" id="saveBox" placeholder="Mã sao lưu JSON/Base64..."></textarea>
+    </section>
+  </div>
+
+  <script>
+    const SAVE_KEY = 'soc_dat_anim_cage_v1';
+    const canvas = document.getElementById('cageCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const FLOOR_Y = 392;
+    const WHEEL = { x: 235, y: 295, r: 74 };
+    const HOUSE = { x: 465, y: 266, w: 174, h: 128 };
+
+    const defaultSave = {
+      name: 'Sóc Đất',
+      hunger: 82, thirst: 82, happy: 88, energy: 85,
+      autoLife: true,
+      gear: { hat: false, glasses: false, scarf: false, shirt: false, shoes: false }
+    };
+
+    let save = loadSave();
+
+    const pet = {
+      x: 345, y: FLOOR_Y, vx: 0, vy: 0,
+      facing: 1, // 1 phải, -1 trái
+      state: 'idle', // idle | walk | wheel | sleep | held | happy
+      mood: 'curious', // curious | blink | smug | sleepy | excited
+      stateTimer: 2.2,
+      moodTimer: 1.6,
+      blinkTimer: 2.8,
+      wheelAngle: 0,
+      headYaw: 0,
+      squash: 1,
+      drag: false,
+      dragOffsetX: 0, dragOffsetY: 0,
+      bubble: '', bubbleTimer: 0,
+      particles: []
+    };
+
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return structuredClone(defaultSave);
+        const p = JSON.parse(raw);
+        return { ...structuredClone(defaultSave), ...p, gear: { ...defaultSave.gear, ...(p.gear || {}) } };
+      } catch { return structuredClone(defaultSave); }
+    }
+
+    function persist(msg = 'Đã tự lưu') {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+        document.getElementById('saveStatus').textContent = msg;
+      } catch {}
+    }
+
+    function syncUI() {
+      document.getElementById('petNameDisplay').textContent = save.name;
+      const put = (vId, bId, val) => {
+        const v = Math.round(clamp(val, 0, 100));
+        document.getElementById(vId).textContent = v + '%';
+        document.getElementById(bId).style.width = v + '%';
+      };
+      put('vHunger', 'bHunger', save.hunger);
+      put('vThirst', 'bThirst', save.thirst);
+      put('vHappy', 'bHappy', save.happy);
+      put('vEnergy', 'bEnergy', save.energy);
+
+      const autoBtn = document.getElementById('autoBtn');
+      autoBtn.textContent = '🤖 Tự sống: ' + (save.autoLife ? 'Bật' : 'Tắt');
+      autoBtn.classList.toggle('on', !!save.autoLife);
+
+      Object.entries(save.gear).forEach(([k, on]) => {
+        document.getElementById('g-' + k)?.classList.toggle('on', !!on);
+      });
+    }
+
+    function say(txt, dur = 2.1) {
+      pet.bubble = txt;
+      pet.bubbleTimer = dur;
+    }
+
+    function burst(emoji, count = 4) {
+      for (let i = 0; i < count; i++) {
+        pet.particles.push({
+          emoji,
+          x: pet.x + (Math.random() - 0.5) * 34,
+          y: pet.y - 78 - Math.random() * 18,
+          vy: -34 - Math.random() * 26,
+          vx: (Math.random() - 0.5) * 24,
+          life: 1.05
+        });
+      }
+    }
+
+    function strokePet() {
+      save.happy = clamp(save.happy + 10, 0, 100);
+      pet.state = 'happy';
+      pet.stateTimer = 1.6;
+      pet.mood = 'excited';
+      pet.squash = 1.14;
+      burst('💖', 5);
+      say('Ưm~ thích quá!');
+      syncUI(); persist();
+    }
+
+    function feed(type, h, t, ha) {
+      save.hunger = clamp(save.hunger + h, 0, 100);
+      save.thirst = clamp(save.thirst + t, 0, 100);
+      save.happy = clamp(save.happy + ha, 0, 100);
+      pet.state = 'happy';
+      pet.stateTimer = 1.8;
+      pet.mood = 'excited';
+      const icon = type === 'nut' ? '🌰' : type === 'berry' ? '🍓' : type === 'water' ? '💧' : '🌼';
+      burst(icon, 4);
+      say('Ngon thật đó!');
+      syncUI(); persist();
+    }
+
+    function toggleGear(k) {
+      save.gear[k] = !save.gear[k];
+      burst('✨', 3);
+      say(save.gear[k] ? 'Đồ mới xinh chưa!' : 'Tháo đồ ra nè.');
+      syncUI(); persist();
+    }
+
+    function forceState(st) {
+      pet.state = st;
+      pet.stateTimer = st === 'sleep' ? 10 : 5.5;
+      if (st === 'wheel') { pet.x = WHEEL.x; pet.y = WHEEL.y + 30; say('Chạy bánh xe thôi!'); }
+      if (st === 'sleep') { pet.x = HOUSE.x + HOUSE.w * 0.45; pet.y = FLOOR_Y; say('Khò khò...'); }
+      if (st === 'walk') { pet.vx = (Math.random() < 0.5 ? -1 : 1) * 72; pet.facing = Math.sign(pet.vx); }
+    }
+
+    function toggleAuto() {
+      save.autoLife = !save.autoLife;
+      syncUI(); persist();
+    }
+
+    function renamePet() {
+      const n = prompt('Tên mới của sóc đất:', save.name);
+      if (!n) return;
+      save.name = n.trim().slice(0, 20) || save.name;
+      syncUI(); persist('Đã lưu tên');
+      say('Tên tớ là ' + save.name + '!');
+    }
+
+    // Pointer drag & tap
+    function getPos(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) };
+    }
+
+    let downPos = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      const p = getPos(e);
+      downPos = p;
+      const dist = Math.hypot(p.x - pet.x, p.y - (pet.y - 45));
+      if (dist < 64) {
+        pet.drag = true;
+        pet.state = 'held';
+        pet.dragOffsetX = pet.x - p.x;
+        pet.dragOffsetY = pet.y - p.y;
+        canvas.classList.add('dragging');
+        canvas.setPointerCapture(e.pointerId);
+        say('Được bế rồi~');
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pet.drag) return;
+      const p = getPos(e);
+      pet.x = clamp(p.x + pet.dragOffsetX, 95, W - 95);
+      pet.y = clamp(p.y + pet.dragOffsetY, 130, FLOOR_Y);
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (!pet.drag) return;
+      pet.drag = false;
+      canvas.classList.remove('dragging');
+      canvas.releasePointerCapture(e.pointerId);
+      const p = getPos(e);
+      if (downPos && Math.hypot(p.x - downPos.x, p.y - downPos.y) < 8) {
+        strokePet();
+      } else {
+        pet.vy = -120;
+        pet.state = 'idle';
+        pet.stateTimer = 2.5;
+        pet.squash = 0.85;
+      }
+    });
+
+    // Draw pastel blue cage inspired by reference layout
+    function drawCage(t) {
+      // Soft pastel blue backdrop
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#e8f6ff');
+      sky.addColorStop(0.74, '#cbe9ff');
+      sky.addColorStop(0.74, '#dff4ea');
+      sky.addColorStop(1, '#c3ebd8');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Soft bedding / grass mounds
+      ctx.fillStyle = '#effaf5';
+      ctx.beginPath();
+      ctx.ellipse(170, FLOOR_Y + 26, 175, 36, 0, 0, Math.PI * 2);
+      ctx.ellipse(520, FLOOR_Y + 28, 200, 38, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Back cage bars (pastel blue)
+      ctx.strokeStyle = 'rgba(116, 176, 219, 0.34)';
+      ctx.lineWidth = 3;
+      for (let x = 28; x < W - 20; x += 24) {
+        ctx.beginPath(); ctx.moveTo(x, 16); ctx.lineTo(x, FLOOR_Y + 22); ctx.stroke();
+      }
+      for (let y = 55; y < FLOOR_Y; y += 52) {
+        ctx.beginPath(); ctx.moveTo(16, y); ctx.lineTo(W - 16, y); ctx.stroke();
+      }
+
+      // Left hanging water bottle
+      ctx.save();
+      ctx.translate(88, 178);
+      ctx.fillStyle = '#73b5e6';
+      ctx.fillRect(-24, 24, 34, 12); // holder
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = '#6da9d6';
+      ctx.lineWidth = 3;
+      roundRect(ctx, -20, -88, 40, 108, 10, true, true);
+      ctx.fillStyle = '#9fd8ff';
+      roundRect(ctx, -17, -42, 34, 58, 6, true, false);
+      ctx.fillStyle = '#4e8ec0';
+      ctx.fillRect(-16, 20, 32, 16);
+      ctx.fillRect(-4, 36, 8, 26);
+      ctx.restore();
+
+      // Center-left running wheel
+      ctx.save();
+      ctx.translate(WHEEL.x, WHEEL.y);
+      ctx.strokeStyle = '#89c2ea';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(0, 0, WHEEL.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, WHEEL.r - 6, 0, Math.PI * 2); ctx.stroke();
+      ctx.save();
+      ctx.rotate(pet.wheelAngle);
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+        ctx.lineTo(Math.cos(a) * (WHEEL.r - 4), Math.sin(a) * (WHEEL.r - 4));
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.fillStyle = '#5da4d8';
+      ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+      // Stand
+      ctx.strokeStyle = '#74b2de';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(-36, WHEEL.r + 24); ctx.lineTo(0, 0); ctx.lineTo(36, WHEEL.r + 24);
+      ctx.stroke();
+      ctx.restore();
+
+      // Food bowl
+      ctx.fillStyle = '#72b6e8';
+      roundRect(ctx, 314, FLOOR_Y - 12, 76, 26, 12, true, false);
+      ctx.fillStyle = '#c4865b';
+      ctx.beginPath(); ctx.ellipse(352, FLOOR_Y - 10, 31, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Right pastel blue house
+      ctx.save();
+      roundRect(ctx, HOUSE.x, HOUSE.y + 38, HOUSE.w, HOUSE.h - 38, 16, false, false);
+      ctx.fillStyle = '#f4fbff';
+      ctx.strokeStyle = '#6da9d6';
+      ctx.lineWidth = 3.5;
+      roundRect(ctx, HOUSE.x, HOUSE.y + 38, HOUSE.w, HOUSE.h - 38, 16, true, true);
+      // Roof
+      ctx.fillStyle = '#6ab2e6';
+      ctx.beginPath();
+      ctx.moveTo(HOUSE.x - 14, HOUSE.y + 44);
+      ctx.lineTo(HOUSE.x + HOUSE.w * 0.5, HOUSE.y - 6);
+      ctx.lineTo(HOUSE.x + HOUSE.w + 14, HOUSE.y + 44);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Door
+      ctx.fillStyle = '#9fd3f7';
+      ctx.beginPath();
+      ctx.arc(HOUSE.x + 56, HOUSE.y + 92, 28, Math.PI, 0);
+      ctx.lineTo(HOUSE.x + 84, HOUSE.y + HOUSE.h);
+      ctx.lineTo(HOUSE.x + 28, HOUSE.y + HOUSE.h);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawSquirrel(t) {
+      const sleeping = pet.state === 'sleep';
+      const bob = pet.state === 'walk' ? Math.abs(Math.sin(t * 10)) * -7 : Math.sin(t * 2.6) * 2.2;
+      const tailSwing = Math.sin(t * (pet.state === 'wheel' ? 14 : 3.5)) * 0.14;
+
+      ctx.save();
+      ctx.translate(pet.x, pet.y + bob);
+      ctx.scale(pet.facing * (2 - pet.squash), pet.squash);
+
+      if (sleeping) {
+        // Curled sleeping ground squirrel
+        ctx.fillStyle = '#b4784d';
+        ctx.strokeStyle = '#633e25';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.ellipse(0, -24, 44, 24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#c88c60';
+        ctx.beginPath(); ctx.ellipse(-28, -32, 26, 18, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Closed eye
+        ctx.strokeStyle = '#3b2416';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(-34, -33, 5, 0.15, Math.PI - 0.15); ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      // Tail (grounded squirrel style)
+      ctx.save();
+      ctx.translate(-22, -46);
+      ctx.rotate(tailSwing);
+      ctx.fillStyle = '#b8794d';
+      ctx.strokeStyle = '#633e25';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 14);
+      ctx.bezierCurveTo(-48, 8, -56, -48, -16, -54);
+      ctx.bezierCurveTo(10, -58, 16, -24, 4, 8);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // Body (chubby ground squirrel silhouette)
+      ctx.fillStyle = '#bc7e50';
+      ctx.strokeStyle = '#633e25';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.ellipse(0, -48, 30, 42, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Belly highlight
+      ctx.fillStyle = '#f2d5b8';
+      ctx.beginPath(); ctx.ellipse(8, -44, 17, 29, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Shirt gear
+      if (save.gear.shirt) {
+        ctx.fillStyle = '#fff3a1';
+        ctx.strokeStyle = '#cfa838';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-26, -74); ctx.quadraticCurveTo(0, -58, 26, -74);
+        ctx.lineTo(30, -24); ctx.quadraticCurveTo(0, -14, -30, -24);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+
+      // Head
+      ctx.save();
+      ctx.translate(4, -96);
+      ctx.rotate(pet.headYaw);
+      // Ears
+      ctx.fillStyle = '#bc7e50';
+      ctx.strokeStyle = '#633e25';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(-16, -22, 7, 10, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(16, -22, 7, 10, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.beginPath(); ctx.ellipse(0, 0, 27, 25, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Eyes & expressions
+      const isBlink = pet.blinkTimer < 0.14 || pet.mood === 'blink';
+      ctx.strokeStyle = '#2d1b12';
+      ctx.fillStyle = '#2d1b12';
+      ctx.lineWidth = 2.8;
+      if (isBlink) {
+        ctx.beginPath(); ctx.moveTo(-14, -2); ctx.lineTo(-4, -2); ctx.moveTo(10, -2); ctx.lineTo(20, -2); ctx.stroke();
+      } else if (pet.mood === 'excited') {
+        ctx.beginPath(); ctx.arc(-9, -2, 5, Math.PI, 0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(15, -2, 5, Math.PI, 0); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(-9, -2, 4.5, 0, Math.PI * 2); ctx.arc(15, -2, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(-7.6, -3.5, 1.6, 0, Math.PI * 2); ctx.arc(16.4, -3.5, 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Rosy cheeks & whiskers
+      ctx.fillStyle = 'rgba(255, 152, 184, 0.72)';
+      ctx.beginPath(); ctx.ellipse(-15, 7, 6, 3.5, 0, 0, Math.PI * 2); ctx.ellipse(22, 7, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(70, 44, 30, 0.65)';
+      ctx.lineWidth = 1.6;
+      const wOff = Math.sin(t * 9) * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(18, 5); ctx.lineTo(35, 2 + wOff);
+      ctx.moveTo(18, 9); ctx.lineTo(35, 11 - wOff);
+      ctx.stroke();
+
+      // Glasses gear
+      if (save.gear.glasses) {
+        ctx.strokeStyle = '#3b6f96';
+        ctx.lineWidth = 2.8;
+        ctx.fillStyle = 'rgba(255,255,255,0.25)';
+        ctx.beginPath(); ctx.arc(-9, -2, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(15, -2, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0.5, -2); ctx.lineTo(5.5, -2); ctx.stroke();
+      }
+
+      // Hat gear
+      if (save.gear.hat) {
+        ctx.fillStyle = '#ffd1e5';
+        ctx.strokeStyle = '#c45982';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(-24, -18); ctx.quadraticCurveTo(0, -48, 24, -18); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff7eb3';
+        ctx.beginPath(); ctx.arc(0, -34, 6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // Scarf gear
+      if (save.gear.scarf) {
+        ctx.fillStyle = '#ff9ec4';
+        ctx.strokeStyle = '#c45982';
+        ctx.lineWidth = 2.5;
+        roundRect(ctx, -23, -78, 52, 13, 6, true, true);
+      }
+
+      // Paws & shoes
+      const pawLift = pet.state === 'walk' ? Math.sin(t * 10) * 6 : 0;
+      ctx.fillStyle = save.gear.shoes ? '#ffffff' : '#9c603a';
+      ctx.strokeStyle = save.gear.shoes ? '#4a85b3' : '#633e25';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.ellipse(-13, -4 + pawLift, 12, 7.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(15, -4 - pawLift, 12, 7.5, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      ctx.restore();
+
+      // Speech bubble
+      if (pet.bubbleTimer > 0 && pet.bubble) {
+        ctx.save();
+        ctx.font = '700 13px Quicksand, sans-serif';
+        const w = ctx.measureText(pet.bubble).width + 24;
+        const bx = clamp(pet.x - w / 2, 12, W - w - 12);
+        const by = Math.max(12, pet.y - 154);
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.strokeStyle = '#7bb8e6';
+        ctx.lineWidth = 2.2;
+        roundRect(ctx, bx, by, w, 30, 15, true, true);
+        ctx.fillStyle = '#234660';
+        ctx.fillText(pet.bubble, bx + 12, by + 19);
+        ctx.restore();
+      }
+    }
+
+    function roundRect(c, x, y, w, h, r, fill, stroke) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+      if (fill) c.fill();
+      if (stroke) c.stroke();
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = now / 1000;
+
+      // Gravity & squash recovery
+      pet.squash += (1 - pet.squash) * Math.min(1, dt * 10);
+      if (!pet.drag && pet.state !== 'wheel') {
+        pet.vy += 580 * dt;
+        pet.y += pet.vy * dt;
+        if (pet.y >= FLOOR_Y) {
+          if (pet.vy > 130) pet.squash = 0.82;
+          pet.y = FLOOR_Y;
+          pet.vy = 0;
+        }
+      }
+
+      // Blinking & autonomous mood shifts (no user input needed)
+      pet.blinkTimer -= dt;
+      if (pet.blinkTimer <= 0) pet.blinkTimer = 2.1 + Math.random() * 2.6;
+
+      pet.moodTimer -= dt;
+      if (pet.moodTimer <= 0) {
+        const moods = ['curious', 'smug', 'blink', 'excited'];
+        pet.mood = pet.state === 'sleep' ? 'sleepy' : moods[Math.floor(Math.random() * moods.length)];
+        pet.headYaw = (Math.random() - 0.5) * 0.28;
+        pet.moodTimer = 1.8 + Math.random() * 2.4;
+      }
+
+      // Autonomous state machine
+      if (!pet.drag && save.autoLife) {
+        pet.stateTimer -= dt;
+        if (pet.stateTimer <= 0) {
+          const r = Math.random();
+          if (save.energy < 35 || r < 0.16) {
+            forceState('sleep');
+          } else if (r < 0.42) {
+            forceState('wheel');
+          } else if (r < 0.78) {
+            forceState('walk');
+          } else {
+            pet.state = 'idle';
+            pet.stateTimer = 2.2 + Math.random() * 2.5;
+          }
+        }
+      }
+
+      if (pet.state === 'walk' && !pet.drag) {
+        pet.x += pet.vx * dt;
+        if (pet.x < 150) { pet.x = 150; pet.vx = Math.abs(pet.vx); pet.facing = 1; }
+        if (pet.x > 460) { pet.x = 460; pet.vx = -Math.abs(pet.vx); pet.facing = -1; }
+      }
+
+      if (pet.state === 'wheel' && !pet.drag) {
+        pet.x += (WHEEL.x - pet.x) * Math.min(1, dt * 8);
+        pet.y += (WHEEL.y + 30 - pet.y) * Math.min(1, dt * 8);
+        pet.wheelAngle += dt * 4.4;
+        save.happy = clamp(save.happy + dt * 1.4, 0, 100);
+        save.energy = clamp(save.energy - dt * 1.2, 0, 100);
+      } else if (pet.state === 'sleep') {
+        save.energy = clamp(save.energy + dt * 2.8, 0, 100);
+        if (Math.random() < dt * 0.7) burst('💤', 1);
+      }
+
+      // Particles
+      pet.particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });
+      pet.particles = pet.particles.filter(p => p.life > 0);
+
+      drawCage(t);
+      drawSquirrel(t);
+
+      pet.particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = clamp(p.life, 0, 1);
+        ctx.font = '20px Quicksand, sans-serif';
+        ctx.fillText(p.emoji, p.x - 10, p.y);
+        ctx.restore();
+      });
+
+      if (pet.bubbleTimer > 0) pet.bubbleTimer -= dt;
+      requestAnimationFrame(loop);
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        document.getElementById(b.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Save helpers
+    function exportSave() { document.getElementById('saveBox').value = btoa(unescape(encodeURIComponent(JSON.stringify(save)))); persist('Đã tạo mã'); }
+    function copySave() { const el = document.getElementById('saveBox'); if (!el.value) exportSave(); navigator.clipboard?.writeText(el.value); persist('Đã copy'); }
+    function importSave() {
+      const raw = document.getElementById('saveBox').value.trim();
+      if (!raw) return;
+      try {
+        const json = raw.startsWith('{') ? raw : decodeURIComponent(escape(atob(raw)));
+        const p = JSON.parse(json);
+        save = { ...structuredClone(defaultSave), ...p, gear: { ...defaultSave.gear, ...(p.gear || {}) } };
+        syncUI(); persist('Đã khôi phục');
+      } catch { alert('Mã sao lưu không hợp lệ.'); }
+    }
+    function downloadSave() {
+      const blob = new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `soc-dat-${save.name.toLowerCase().replace(/\s+/g, '-')}.json`;
+      a.click();
+    }
+    function resetGame() {
+      if (!confirm('Reset toàn bộ tình trạng của sóc?')) return;
+      save = structuredClone(defaultSave);
+      syncUI(); persist('Đã reset');
+    }
+
+    setInterval(() => {
+      save.hunger = clamp(save.hunger - 1.5, 0, 100);
+      save.thirst = clamp(save.thirst - 1.5, 0, 100);
+      if (pet.state !== 'sleep') save.energy = clamp(save.energy - 1, 0, 100);
+      syncUI(); persist();
+    }, 30000);
+
+    syncUI();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
